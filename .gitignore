@@ -1,0 +1,53 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Backend - Java / Maven
+**/target/
+*.class
+*.log
+.mvn/timing.properties
+
+# Frontend - React / Vite
+**/node_modules/
+**/dist/
+**/coverage/
+**/.vite/
+*.tsbuildinfo
+
+# Local databases and backups
+**/pgdata/
+**/postgres-data/
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+
+# IDE settings
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+
+# Local code review archive
+/CareChoice_Code_Review.zip

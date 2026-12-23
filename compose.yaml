@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${CARECHOICE_DB_NAME:?Database name required}
+      POSTGRES_USER: ${CARECHOICE_DB_USER:?Database user required}
+      POSTGRES_PASSWORD: ${CARECHOICE_DB_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - carechoice_pgdata:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  carechoice_pgdata:
