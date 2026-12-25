@@ -29,9 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Handles CareChoice patient and administrator login.
- */
 @RestController
 @RequestMapping("/api/auth")
 public class PatientLoginController {
@@ -50,19 +47,11 @@ public class PatientLoginController {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Returns the CSRF token for protected requests.
-     */
     @GetMapping("/csrf")
     public CsrfToken csrf(CsrfToken csrfToken) {
         return csrfToken;
     }
 
-    /**
-     * Existing patient login.
-     *
-     * POST /api/auth/login
-     */
     @PostMapping("/login")
     public ResponseEntity<PatientLoginResponse> login(
             @Valid @RequestBody PatientLoginRequest loginRequest,
@@ -89,22 +78,15 @@ public class PatientLoginController {
         );
     }
 
-    /**
-     * Administrator login.
-     *
-     * POST /api/auth/admin/login
-     */
     @PostMapping("/admin/login")
     public ResponseEntity<PatientLoginResponse> adminLogin(
             @Valid @RequestBody PatientLoginRequest loginRequest,
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        // Verify credentials and ADMIN role.
         PatientLoginService.AuthenticatedAdmin admin =
                 loginService.authenticateAdmin(loginRequest);
 
-        // Create administrator session.
         createSession(
                 admin.email(),
                 "ADMIN",
@@ -122,11 +104,6 @@ public class PatientLoginController {
         );
     }
 
-    /**
-     * Creates an authenticated HTTP session.
-     *
-     * Shared by patient and administrator login.
-     */
     private void createSession(
             String email,
             String role,
@@ -149,7 +126,6 @@ public class PatientLoginController {
 
         securityContext.setAuthentication(authentication);
 
-        // Prevent session fixation.
         if (request.getSession(false) != null) {
             request.changeSessionId();
         } else {
@@ -158,7 +134,6 @@ public class PatientLoginController {
 
         SecurityContextHolder.setContext(securityContext);
 
-        // Save authentication in the HTTP session.
         securityContextRepository.saveContext(
                 securityContext,
                 request,
@@ -166,11 +141,6 @@ public class PatientLoginController {
         );
     }
 
-    /**
-     * Returns the currently authenticated patient.
-     *
-     * GET /api/auth/me
-     */
     @GetMapping("/me")
     public ResponseEntity<PatientSessionResponse> me(
             Authentication authentication) {
@@ -196,15 +166,13 @@ public class PatientLoginController {
                 new PatientSessionResponse(
                         user.getId(),
                         user.getEmail(),
+                        user.getFullName(),
                         "PATIENT",
                         true
                 )
         );
     }
 
-    /**
-     * Safe response after successful login.
-     */
     public record PatientLoginResponse(
             UUID id,
             String email,
@@ -213,12 +181,10 @@ public class PatientLoginController {
     ) {
     }
 
-    /**
-     * Existing patient session response.
-     */
     public record PatientSessionResponse(
             UUID id,
             String email,
+            String fullName,
             String role,
             boolean authenticated
     ) {

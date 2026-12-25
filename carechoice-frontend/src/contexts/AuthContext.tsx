@@ -16,7 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const patient = await api.me();
-      setUser({ email: patient.email || 'Patient', role: 'PATIENT' });
+      setUser({ email: patient.email || 'Patient', role: 'PATIENT', fullName: patient.fullName ?? null });
       return;
     } catch { /* Patient endpoint is forbidden for admins. */ }
     try {
@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.login(email, password, role);
     if (role === 'PATIENT') {
       const profile = await api.me();
-      setUser({ email: profile.email || email, role });
+      setUser({ email: profile.email || email, role, fullName: profile.fullName ?? null });
     } else {
       await api.adminAppointments();
       setUser({ email, role });

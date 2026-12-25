@@ -7,8 +7,6 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); this.name = 'ApiError'; }
 }
 
-// The browser uses same-origin /api requests. Vite proxies them to Spring Boot.
-// JSESSIONID remains an HttpOnly cookie; no authentication token is stored in JS.
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers);
@@ -53,14 +51,16 @@ function toList<T>(value: unknown): T[] {
 }
 
 export const api = {
-  register: (email: string, password: string) =>
-    request<unknown>('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  register: (fullName: string, email: string, password: string) =>
+    request<unknown>('/api/auth/register', {
+      method: 'POST', body: JSON.stringify({ fullName, email, password }),
+    }),
   login: (email: string, password: string, role: 'PATIENT' | 'ADMIN') =>
     request<unknown>(role === 'PATIENT' ? '/api/auth/login' : '/api/auth/admin/login', {
       method: 'POST', body: JSON.stringify({ email, password }),
     }),
   logout: () => request<unknown>('/api/auth/logout', { method: 'POST' }),
-  me: () => request<{ email: string; id?: string }>('/api/auth/me'),
+  me: () => request<{ email: string; id?: string; fullName?: string | null }>('/api/auth/me'),
   doctors: async () => toList<Doctor>(await request<unknown>('/api/doctors')),
   doctor: (doctorId: string) => request<Doctor>(`/api/doctors/${encodeURIComponent(doctorId)}`),
   availability: async (doctorId: string) =>

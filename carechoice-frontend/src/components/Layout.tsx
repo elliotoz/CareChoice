@@ -42,6 +42,8 @@ export function DashboardLayout() {
   const navigate = useNavigate();
   const admin = user?.role === 'ADMIN';
   const links = admin ? adminLinks : patientLinks;
+  const patientDisplayName = user?.fullName?.trim() || user?.email || 'Patient';
+  const patientAvatarInitial = patientDisplayName.charAt(0).toUpperCase();
   const exit = async () => {
     setSigningOut(true);
     try { await signOut(); navigate('/login', { replace: true }); }
@@ -50,7 +52,7 @@ export function DashboardLayout() {
   };
   const sidebar = <div className="flex h-full flex-col bg-[#15384b] text-white">
     <div className="flex h-[88px] items-center justify-between px-6"><Logo light/><button type="button" aria-label="Close menu" className="p-2 lg:hidden" onClick={() => setOpen(false)}><X size={22}/></button></div>
-    <div className="mx-5 mb-7 rounded-2xl bg-white/[.07] p-3.5"><div className="flex items-center gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#35bfa6] font-extrabold text-[#093e3b]">{admin ? <ShieldCheck size={23}/> : <HeartPulse size={22}/>}</div><div className="min-w-0"><p className="text-xs text-white/60">Signed in as</p><p className="truncate text-sm font-bold">{admin ? 'Administrator' : user?.email || 'Patient'}</p></div></div></div>
+    <div className="mx-5 mb-7 rounded-2xl bg-white/[.07] p-3.5"><div className="flex items-center gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#35bfa6] font-extrabold text-[#093e3b]">{admin ? <ShieldCheck size={23}/> : <HeartPulse size={22}/>}</div><div className="min-w-0"><p className="text-xs text-white/60">Signed in as</p><p className="truncate text-sm font-bold">{admin ? 'Administrator' : patientDisplayName}</p></div></div></div>
     <p className="px-7 text-[10px] font-extrabold uppercase tracking-[.2em] text-white/45">Workspace</p>
     <nav className="mt-3 space-y-1 px-4" aria-label="Dashboard navigation">
       {links.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)} className={({ isActive }) => `nav-item ${isActive ? 'bg-[#2d6170] text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}><Icon size={19}/>{label}</NavLink>)}
@@ -66,7 +68,7 @@ export function DashboardLayout() {
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-slate-100 bg-white/95 px-5 backdrop-blur sm:px-8 lg:h-[80px] lg:px-10">
         <div className="flex items-center gap-3"><button type="button" className="rounded-lg p-2 text-ink hover:bg-slate-100 lg:hidden" aria-label="Open navigation menu" onClick={() => setOpen(true)}><Menu size={24}/></button><span className="hidden text-sm font-semibold text-muted sm:block">{admin ? 'Administrator workspace' : 'Patient workspace'}</span></div>
-        <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold text-ink">{admin ? 'CareChoice Admin' : 'Welcome back'}</p><p className="max-w-[220px] truncate text-xs text-muted">{user?.email}</p></div><div className="grid h-10 w-10 place-items-center rounded-xl bg-[#e4f5ee] text-sea"><span className="text-sm font-extrabold">{admin ? 'A' : user?.email?.charAt(0).toUpperCase() || 'P'}</span></div></div>
+        <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-bold text-ink">{admin ? 'CareChoice Admin' : user?.fullName?.trim() || 'Welcome back'}</p><p className="max-w-[220px] truncate text-xs text-muted">{user?.email}</p></div><div className="grid h-10 w-10 place-items-center rounded-xl bg-[#e4f5ee] text-sea"><span className="text-sm font-extrabold">{admin ? 'A' : patientAvatarInitial}</span></div></div>
       </header>
       <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-8 sm:py-9 lg:px-10"><Outlet/></main>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-5 py-4 text-[11px] text-muted sm:px-8 lg:px-10"><span>CareChoice · Healthcare made simpler</span><Link to="/" className="inline-flex items-center gap-1 hover:text-sea"><ArrowLeft size={12}/> Back to website</Link></footer>

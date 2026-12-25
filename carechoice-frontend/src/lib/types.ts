@@ -1,6 +1,6 @@
 export type Role = 'PATIENT' | 'ADMIN';
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
-export interface SessionUser { email: string; role: Role; }
+export interface SessionUser { email: string; role: Role; fullName?: string | null; }
 export interface Doctor {
   doctorId: string;
   fullName: string;

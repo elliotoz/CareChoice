@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -20,22 +19,17 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/**
- * Tests patient login, session persistence,
- * CSRF protection, and logout.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
 class PatientAuthenticationIntegrationTest {
 
-    private static final String PASSWORD =
-            "CareChoiceTest_2026!";
+    private static final String FULL_NAME = "Test Patient";
+    private static final String PASSWORD = "CareChoiceTest_2026!";
 
     @SuppressWarnings("resource")
     @Container
@@ -81,10 +75,6 @@ class PatientAuthenticationIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    /**
-     * Valid credentials create a session that
-     * remains authenticated on another request.
-     */
     @Test
     void loginCreatesPersistentSession() throws Exception {
 
@@ -111,9 +101,6 @@ class PatientAuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.authenticated").value(true));
     }
 
-    /**
-     * An incorrect password must return 401.
-     */
     @Test
     void rejectsIncorrectPassword() throws Exception {
 
@@ -133,10 +120,6 @@ class PatientAuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.trace").doesNotExist());
     }
 
-    /**
-     * An unknown email must produce the same
-     * error as an incorrect password.
-     */
     @Test
     void rejectsUnknownEmail() throws Exception {
 
@@ -152,9 +135,6 @@ class PatientAuthenticationIntegrationTest {
                         .value("Email or password is incorrect"));
     }
 
-    /**
-     * Login without a CSRF token is forbidden.
-     */
     @Test
     void rejectsLoginWithoutCsrfToken() throws Exception {
 
@@ -164,9 +144,6 @@ class PatientAuthenticationIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    /**
-     * Logout must invalidate the authenticated session.
-     */
     @Test
     void logoutInvalidatesSession() throws Exception {
 
@@ -175,7 +152,6 @@ class PatientAuthenticationIntegrationTest {
 
         CsrfSession csrf = createCsrfSession();
 
-        // Log in.
         mockMvc.perform(post("/api/auth/login")
                 .session(csrf.session())
                 .header(csrf.headerName(), csrf.token())
@@ -183,12 +159,10 @@ class PatientAuthenticationIntegrationTest {
                 .content(loginJson(email, PASSWORD)))
                 .andExpect(status().isOk());
 
-        // Confirm session access.
         mockMvc.perform(get("/api/auth/me")
                 .session(csrf.session()))
                 .andExpect(status().isOk());
 
-        // Log out.
         mockMvc.perform(post("/api/auth/logout")
                 .session(csrf.session())
                 .header(csrf.headerName(), csrf.token()))
@@ -196,25 +170,17 @@ class PatientAuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.message")
                         .value("Logout successful"));
 
-        // The old session must be invalid.
         assertThat(csrf.session().isInvalid()).isTrue();
     }
 
-    /**
-     * Creates a patient through the existing
-     * registration API.
-     */
     private void registerPatient(String email) throws Exception {
 
         mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(loginJson(email, PASSWORD)))
+                .content(registrationJson(email, PASSWORD)))
                 .andExpect(status().isCreated());
     }
 
-    /**
-     * Obtains a CSRF token and its HTTP session.
-     */
     private CsrfSession createCsrfSession() throws Exception {
 
         MvcResult result = mockMvc.perform(
@@ -241,16 +207,21 @@ class PatientAuthenticationIntegrationTest {
         );
     }
 
-    /**
-     * Generates a different test email each time.
-     */
     private String uniqueEmail() {
         return "auth-" + UUID.randomUUID() + "@example.test";
     }
 
-    /**
-     * Builds a JSON request using controlled test values.
-     */
+    private String registrationJson(String email, String password) {
+
+        return """
+                {
+                  "fullName": "%s",
+                  "email": "%s",
+                  "password": "%s"
+                }
+                """.formatted(FULL_NAME, email, password);
+    }
+
     private String loginJson(String email, String password) {
 
         return """
@@ -261,9 +232,6 @@ class PatientAuthenticationIntegrationTest {
                 """.formatted(email, password);
     }
 
-    /**
-     * Keeps the CSRF token associated with its session.
-     */
     private record CsrfSession(
             MockHttpSession session,
             String headerName,
