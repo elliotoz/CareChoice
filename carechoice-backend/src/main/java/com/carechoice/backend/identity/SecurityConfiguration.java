@@ -30,6 +30,14 @@ public class SecurityConfiguration {
                 ).permitAll()
 
                 .requestMatchers(
+                    HttpMethod.GET,
+                    "/",
+                    "/index.html",
+                    "/favicon.ico",
+                    "/assets/**"
+                ).permitAll()
+
+                .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register"
                 ).permitAll()
