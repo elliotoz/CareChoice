@@ -11,6 +11,7 @@ import PatientDashboard from './pages/patient/PatientDashboard';
 import Doctors from './pages/patient/Doctors';
 import DoctorBooking from './pages/patient/DoctorBooking';
 import MyAppointments from './pages/patient/MyAppointments';
+import PatientProfile from './pages/patient/PatientProfile';
 
 import DoctorDashboard from './pages/doctor/DoctorDashboard';
 
@@ -73,6 +74,10 @@ export default function App() {
         <Route
           path="/patient/appointments"
           element={<MyAppointments />}
+        />
+        <Route
+          path="/patient/profile"
+          element={<PatientProfile />}
         />
       </Route>
 

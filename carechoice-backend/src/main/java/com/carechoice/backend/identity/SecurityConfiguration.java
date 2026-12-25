@@ -70,6 +70,11 @@ public class SecurityConfiguration {
                 ).hasRole("PATIENT")
 
                 .requestMatchers(
+                    HttpMethod.PATCH,
+                    "/api/auth/profile"
+                ).hasRole("PATIENT")
+
+                .requestMatchers(
                     HttpMethod.GET,
                     "/api/doctors",
                     "/api/doctors/*"

@@ -159,6 +159,16 @@ export const api = {
       fullName?: string | null;
     }>('/api/auth/me'),
 
+  updatePatientProfile: (fullName: string) =>
+    request<{
+      id: string;
+      email: string;
+      fullName: string;
+    }>('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ fullName }),
+    }),
+
   doctorMe: () =>
     request<{
       id: string;

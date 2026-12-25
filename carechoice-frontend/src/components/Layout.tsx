@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Stethoscope,
   UserPlus,
+  UserRound,
   X,
 } from 'lucide-react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
@@ -22,6 +23,7 @@ const patientLinks = [
   { to: '/patient', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/patient/doctors', label: 'Find a doctor', icon: Stethoscope },
   { to: '/patient/appointments', label: 'My appointments', icon: CalendarDays },
+  { to: '/patient/profile', label: 'My Profile', icon: UserRound },
 ];
 
 const doctorLinks = [
