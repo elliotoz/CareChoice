@@ -1,5 +1,7 @@
 package com.carechoice.backend.identity;
 
+import com.carechoice.backend.doctor.DoctorProfile;
+import com.carechoice.backend.doctor.DoctorProfileRepository;
 import com.carechoice.backend.identity.dto.PatientLoginRequest;
 
 import java.util.Locale;
@@ -11,28 +13,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Authenticates CareChoice patients and administrators.
- */
 @Service
 public class PatientLoginService {
 
     private final AppUserRepository userRepository;
+    private final DoctorProfileRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
 
     public PatientLoginService(
             AppUserRepository userRepository,
+            DoctorProfileRepository doctorRepository,
             PasswordEncoder passwordEncoder) {
 
         this.userRepository = userRepository;
+        this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    /**
-     * Authenticates a patient.
-     *
-     * Existing patient login functionality is preserved.
-     */
     @Transactional(readOnly = true)
     public AuthenticatedPatient authenticate(
             PatientLoginRequest request) {
@@ -55,11 +52,6 @@ public class PatientLoginService {
         );
     }
 
-    /**
-     * Authenticates an administrator.
-     *
-     * Only accounts with the ADMIN role are accepted.
-     */
     @Transactional(readOnly = true)
     public AuthenticatedAdmin authenticateAdmin(
             PatientLoginRequest request) {
@@ -82,12 +74,33 @@ public class PatientLoginService {
         );
     }
 
-    /**
-     * Shared credential verification.
-     *
-     * Checks the email, BCrypt password, and
-     * account status before checking the user role.
-     */
+    @Transactional(readOnly = true)
+    public AuthenticatedDoctor authenticateDoctor(
+            PatientLoginRequest request) {
+
+        AppUser user = verifyCredentials(request);
+
+        boolean isDoctor = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName() == Role.RoleName.DOCTOR
+                );
+
+        if (!isDoctor) {
+            throw invalidCredentials();
+        }
+
+        DoctorProfile doctor = doctorRepository
+                .findByDoctorIdAndActiveTrue(user.getId())
+                .orElseThrow(this::invalidCredentials);
+
+        return new AuthenticatedDoctor(
+                user.getId(),
+                user.getEmail(),
+                doctor.getFullName()
+        );
+    }
+
     private AppUser verifyCredentials(
             PatientLoginRequest request) {
 
@@ -118,10 +131,6 @@ public class PatientLoginService {
         return user;
     }
 
-    /**
-     * Avoid revealing whether an account exists
-     * or which part of authentication failed.
-     */
     private ResponseStatusException invalidCredentials() {
 
         return new ResponseStatusException(
@@ -130,21 +139,22 @@ public class PatientLoginService {
         );
     }
 
-    /**
-     * Authenticated patient information.
-     */
     public record AuthenticatedPatient(
             UUID id,
             String email
     ) {
     }
 
-    /**
-     * Authenticated administrator information.
-     */
     public record AuthenticatedAdmin(
             UUID id,
             String email
+    ) {
+    }
+
+    public record AuthenticatedDoctor(
+            UUID id,
+            String email,
+            String fullName
     ) {
     }
 }

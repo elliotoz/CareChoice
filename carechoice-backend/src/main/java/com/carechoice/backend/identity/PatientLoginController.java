@@ -11,7 +11,6 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,13 +19,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -104,6 +101,33 @@ public class PatientLoginController {
         );
     }
 
+    @PostMapping("/doctor/login")
+    public ResponseEntity<DoctorLoginResponse> doctorLogin(
+            @Valid @RequestBody PatientLoginRequest loginRequest,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        PatientLoginService.AuthenticatedDoctor doctor =
+                loginService.authenticateDoctor(loginRequest);
+
+        createSession(
+                doctor.email(),
+                "DOCTOR",
+                request,
+                response
+        );
+
+        return ResponseEntity.ok(
+                new DoctorLoginResponse(
+                        doctor.id(),
+                        doctor.email(),
+                        doctor.fullName(),
+                        "DOCTOR",
+                        "Login successful"
+                )
+        );
+    }
+
     private void createSession(
             String email,
             String role,
@@ -176,6 +200,15 @@ public class PatientLoginController {
     public record PatientLoginResponse(
             UUID id,
             String email,
+            String role,
+            String message
+    ) {
+    }
+
+    public record DoctorLoginResponse(
+            UUID id,
+            String email,
+            String fullName,
             String role,
             String message
     ) {
