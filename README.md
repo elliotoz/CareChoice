@@ -2,8 +2,6 @@
 
 **Healthcare Appointment Scheduling and Decision Support System**
 
-**Course:** IE315 — Decision Making in Health Services  
-**Project author:** Elliot Osazuwame Oghogho (220209402)  
 **Repository:** https://github.com/elliotoz/CareChoice  
 **Updated:** 25 December 2026
 
@@ -187,9 +185,6 @@ CareChoice/
 
 **Documentation status:** `PROJECT_CONTEXT.md` and `TODO.md` contain earlier planning snapshots. For the December 25, 2026 completed-versus-future scope, use this README and the current application source/tests.
 
-## Academic submission
-
-The project is for **IE315 — Decision Making in Health Services**, submitted by **Elliot Osazuwame Oghogho (220209402)**. The required report follows the course template: Abstract, Introduction, Method, Conclusion, and References. The presentation video should be a **5–10 minute** unlisted recording; add its actual link to the final report before submission.
 
 ## Security and scope
 
