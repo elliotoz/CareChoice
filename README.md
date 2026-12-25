@@ -47,6 +47,26 @@ The project demonstrates a working appointment-management workflow. A broader co
 - Consistent Europe/Istanbul appointment time zone.
 - Responsive React/TypeScript user interface built with Vite and Tailwind CSS.
 
+## Public demo accounts
+
+CareChoice supports three working sign-in roles: Patient, Doctor, and Administrator. The separate STAFF role is reserved for future development and does not yet have a login workflow.
+
+**Live app:** https://carechoice-web.onrender.com/#/login
+
+| Select role | Email | Password |
+| --- | --- | --- |
+| Patient | `demo.patient@carechoice.test` | `CareDemo26!` |
+| Doctor | `demo.doctor@carechoice.test` | `CareDemo26!` |
+| Administrator | `demo.admin@carechoice.test` | `CareDemo26!` |
+
+The demo accounts use fictional people and sample appointments. The demo doctor is **Dr. Maya Carter (Cardiology)**, with 30-minute consultations, a daily 09:00–17:00 schedule in Europe/Istanbul, and initial pending/confirmed appointments.
+
+**Setup requirement:** These credentials are usable on Render only after the demo-data SQL script has been executed successfully against the hosted Neon database. Local Docker accounts are not shared automatically with Neon.
+
+**Demonstration workflow:** Sign in as Patient → choose Dr. Maya Carter → book a future free slot → sign in as Administrator → confirm the pending appointment → sign in as Doctor → view the assigned appointment.
+
+These accounts are deliberately public for academic evaluation. Do not use them for real patient data. Remove or disable publicly accessible admin credentials after the demo.
+
 ## Implemented booking workflow
 
 1. The administrator registers a doctor and sets consultation hours.
