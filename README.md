@@ -1,101 +1,113 @@
 # CareChoice
 
-Hospital Appointment Scheduling and Decision Support System
+**Healthcare Appointment Scheduling and Decision Support System**
 
-For Codex project guidance, see **[AGENTS.md](AGENTS.md)**. For the detailed feature specification and verified technical handoff, see **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)**. The current single next task is tracked in **[TODO.md](TODO.md)**.
+**Course:** IE315 — Decision Making in Health Services  
+**Project author:** Elliot Osazuwame Oghogho (220209402)  
+**Repository:** https://github.com/elliotoz/CareChoice  
+**Updated:** 25 December 2026
 
-## Project overview
+## Overview
 
-CareChoice is a university **Decision Making in Health Services** final project. The goal is a web application that manages hospital appointments and compares three scheduling strategies:
+CareChoice is a responsive full-stack web application for managing healthcare appointments. Patients can register, find doctors, select available consultation slots, request bookings, and track or cancel their own appointments. Administrators can register doctors, configure weekly availability, review appointment requests, and confirm bookings. Doctors can sign in and review only their assigned appointments.
 
-- **Manual:** authorized staff schedule appointments.
-- **Automated:** the system proposes or assigns appointments using configurable decision rules.
-- **Hybrid (planned default):** the system recommends appointments and staff can review or adjust them.
+The project demonstrates a working appointment-management workflow. A broader comparison of manual, automated, and hybrid scheduling strategies is a **future-work objective**, not a completed feature. It does not provide medical diagnosis, treatment advice, or clinical triage. Use synthetic test data for demonstration.
 
-The project is **in development**. Features described as planned are not yet available.
+## Completed and verified features
 
-## Planned users and roles
+### Patient
+- Register, sign in, sign out, and resume a session.
+- View and update a personal full name; retain the existing email and account.
+- Browse doctors and specialties.
+- See working hours and generated bookable time slots.
+- Request an appointment for a chosen doctor, date, and time.
+- View upcoming bookings and their statuses.
+- Cancel eligible appointments.
 
-| Role | Intended responsibilities |
+### Doctor
+- Sign in using a doctor account.
+- View a responsive doctor dashboard and appointment statistics.
+- View only appointments assigned to the signed-in doctor.
+- See patient names, emails, consultation dates/times, and statuses.
+- Search and filter assigned appointments.
+
+### Administrator
+- Sign in through the administrator workflow.
+- View appointment counts, pending requests, and records.
+- Confirm pending appointments.
+- Register doctor accounts and specialties.
+- Configure recurring weekly doctor availability.
+
+### Backend and security
+- Java 25 and Spring Boot 4.2.0 REST API.
+- PostgreSQL 18 persistence with Spring Data JPA / Hibernate.
+- Six versioned Flyway migrations.
+- Spring Security session authentication, role-based access control, and CSRF protection.
+- BCrypt password verification.
+- Slot generation based on doctor availability and consultation length.
+- Booking conflict checks, including database-level overlap protection.
+- Consistent Europe/Istanbul appointment time zone.
+- Responsive React/TypeScript user interface built with Vite and Tailwind CSS.
+
+## Implemented booking workflow
+
+1. The administrator registers a doctor and sets consultation hours.
+2. The patient selects a doctor, date, and currently available slot.
+3. The system checks the proposed booking against availability and booking conflicts.
+4. A valid request is recorded as **PENDING**.
+5. An administrator reviews the request and can mark it **CONFIRMED**.
+6. Patients can view their bookings; doctors see their own assigned bookings.
+
+**Important distinction:** This is currently a patient-selected-slot workflow with administrator confirmation. It is **not** a completed automated scheduling optimizer or a full manual/automated/hybrid comparison engine.
+
+## System architecture
+
+| Layer | Technology |
 | --- | --- |
-| `PATIENT` | Manage personal details and appointment requests |
-| `DOCTOR` | View assigned appointments and availability |
-| `STAFF` | Help manage patients and bookings |
-| `ADMIN` | Manage users, permissions, and system settings |
+| Frontend | React 18, TypeScript, Vite 6, Tailwind CSS |
+| Backend | Java 25, Spring Boot 4.2.0, Maven |
+| Authentication | Spring Security, server-side HTTP sessions, BCrypt, CSRF |
+| Persistence | PostgreSQL 18, Spring Data JPA / Hibernate |
+| Schema changes | Flyway (V1–V6) |
+| Local database | Docker Compose |
+| Deployment configuration | Docker image and Render Blueprint; Neon PostgreSQL |
 
-Roles are currently seeded in the database. Authorization rules and account workflows are **not yet implemented**.
+The production Dockerfile builds the React application and packages its generated static assets inside the Spring Boot application. This allows the frontend and API to share one origin and session cookie. The React application uses hash-based routes when hosted this way (for example, `/#/patient`).
 
-## Technology
+## Testing and verification
 
-| Layer | Technology | Status |
-| --- | --- | --- |
-| Backend | Java 25, Spring Boot 4.2.0, Maven | Working locally |
-| Persistence | Spring Data JPA / Hibernate | 2 entities and 2 repositories initialized at runtime |
-| Database | PostgreSQL 18 (last observed server version 18.7) | Running in Docker |
-| Schema migrations | Flyway | V1 applied successfully |
-| Authentication | Spring Security | Starter development defaults only; custom authentication pending |
-| Frontend | Next.js with TypeScript | Planned, not created |
-| Containers | Docker Compose | PostgreSQL service running |
+On **25 December 2026**:
 
-## Repository layout
+- **37 backend tests passed:** 0 failures, 0 errors, 0 skipped.
+- All **six Flyway migrations** validated and applied in isolated Testcontainers PostgreSQL test databases.
+- The React TypeScript check and Vite production build passed.
+- Browser demonstrations confirmed patient profile updates, refreshed patient greetings, doctor-specific appointment listings, and updated patient names in the doctor dashboard.
 
-```text
-CareChoice/
-├── .env                           # Local secrets; never commit
-├── .gitignore
-├── compose.yaml                   # PostgreSQL container
-├── AGENTS.md                      # Codex operating rules
-├── PROJECT_CONTEXT.md             # Detailed specification and handoff
-├── README.md                      # Project overview / setup
-├── TODO.md                        # Verified progress and next tasks
-└── carechoice-backend/
-    ├── pom.xml
-    └── src/main/
-        ├── java/com/carechoice/backend/
-        │   ├── CarechoiceBackendApplication.java
-        │   └── identity/
-        │       ├── AppUser.java
-        │       └── Role.java
-        └── resources/
-            ├── application.properties
-            └── db/migration/
-                └── V1__create_identity_schema.sql
-```
+These are local and automated test results. They do **not** demonstrate a measured reduction in wait times, clinical outcomes, or scheduling performance relative to other strategies.
 
-The frontend directory will be added when work begins on Next.js.
+## Local development
 
-## Prerequisites
+Requirements: Java 25, Maven, Node.js 20+, npm, Docker Desktop.
 
-- Java JDK **25**
-- Apache Maven (last verified: **3.10.3**)
-- Docker Desktop with Compose
-- VS Code or a Java-capable IDE
+### Database
 
-## Local setup
-
-Run commands from the **CareChoice repository root** in PowerShell.
-
-### 1. Create local environment settings
-
-Create `.env` in the repository root (do not commit it):
+Create a root-level `.env` file locally; it is excluded from Git:
 
 ```dotenv
 CARECHOICE_DB_NAME=carechoice
 CARECHOICE_DB_USER=carechoice_app
-CARECHOICE_DB_PASSWORD=YOUR_DB_PASSWORD_HERE
+CARECHOICE_DB_PASSWORD=replace_with_a_private_password
 ```
 
-The database is exposed only to the local host on port **5433**. PostgreSQL uses port **5432** inside its container.
-
-### 2. Start the database
+Start PostgreSQL:
 
 ```powershell
 docker compose up -d
 ```
 
-### 3. Load environment variables into the current PowerShell session
+### Backend
 
-The Spring Boot datasource reads the three `CARECHOICE_DB_*` variables from its process environment. Running `docker compose` alone does not pass `.env` variables to Maven.
+Load the three variables from `.env` into the PowerShell process:
 
 ```powershell
 Get-Content .\.env | ForEach-Object {
@@ -105,76 +117,80 @@ Get-Content .\.env | ForEach-Object {
 }
 ```
 
-Run Spring Boot **in that same terminal**:
+Start Spring Boot:
 
 ```powershell
 mvn -f .\carechoice-backend\pom.xml spring-boot:run
 ```
 
-The local server starts on **http://localhost:8080**. To check readiness in a browser:
+The API is served at `http://localhost:8080`, and the health endpoint is `/actuator/health`.
 
-`http://localhost:8080/actuator/health`
-
-### 4. Compile the backend
+### Frontend
 
 In another terminal:
 
 ```powershell
-mvn -f .\carechoice-backend\pom.xml -DskipTests compile
+npm --prefix .\carechoice-frontend ci
+npm --prefix .\carechoice-frontend run dev
 ```
 
-Compilation does not require the application server to be running.
+Open `http://localhost:5173`. Vite proxies `/api` to the local Spring Boot server.
 
-## Database schema (verified)
+### Tests
 
-Flyway migration `V1__create_identity_schema.sql` created:
+```powershell
+mvn -f .\carechoice-backend\pom.xml clean test
+npm --prefix .\carechoice-frontend run build
+```
 
-- `roles` — role IDs and names, with a constraint limiting names to PATIENT, DOCTOR, STAFF, ADMIN.
-- `app_users` — UUID account IDs, email, password hash, account flags and timestamps.
-- `user_roles` — many-to-many role assignments using `user_id` and `role_id`.
-- `flyway_schema_history` — Flyway's migration records.
+Backend integration tests require Docker Desktop to be running.
 
-The four roles were confirmed in PostgreSQL. Database creation does **not** mean patient accounts, booking screens, or scheduling algorithms exist yet.
+## Cloud deployment
 
-**Migration rule:** Once a Flyway migration has been applied, do not edit it. Add a new versioned migration for later schema changes.
+The repository includes `Dockerfile`, `.dockerignore`, and `render.yaml` for a Render Docker service backed by an external PostgreSQL database, such as Neon. The Blueprint defines the following private environment variables:
 
-## Current implementation status
+- `SPRING_DATASOURCE_URL` — PostgreSQL JDBC URL, including SSL settings.
+- `SPRING_DATASOURCE_USERNAME` — database username.
+- `SPRING_DATASOURCE_PASSWORD` — database password.
 
-**Last verified: December 16, 2026 (06:18, Istanbul time).**
+**Deployment status:** cloud configuration has been committed and a Render deployment has been started, but a working public URL has **not yet been independently verified**. A fresh hosted database requires valid accounts, doctor profiles, and availability data before a full booking demonstration. Never commit passwords or connection strings.
 
-- Spring Boot started successfully with PostgreSQL and Flyway V1.
-- `/actuator/health` previously returned `UP`.
-- `AppUser.java` and `Role.java` map to the existing identity tables.
-- `AppUser` has a JPA many-to-many relationship to `Role` through `user_roles`; Hibernate initialized the mapping successfully.
-- `AppUserRepository.java` and `RoleRepository.java` exist and compile.
-- Most recent Maven compile: **BUILD SUCCESS**, compiling **five Java source files** using Java 25.
-- Spring Data JPA reported **2 repository interfaces**; Flyway V1 validated and Hibernate initialized; Tomcat started on port 8080.
-- **Not yet verified:** repository query behavior against PostgreSQL. Startup is not an integration test.
-- **Not yet implemented:** registration, custom login/authentication, access control, patient/doctor profiles, appointments, scheduling engine, comparison metrics, or frontend.
+## Future work (not yet developed)
 
-**Next approved direction:** design one isolated PostgreSQL repository integration test. Ask for approval before creating or changing test code. For exact tasks see **[TODO.md](TODO.md)**.
+1. **Manual scheduling mode:** a dedicated staff interface for assigning appointment slots on behalf of patients.
+2. **Automated scheduling engine:** configurable, deterministic slot ranking and recommendation rules rather than direct patient selection alone.
+3. **Hybrid scheduling mode:** recommendations with staff review, overrides, justification, and audit history.
+4. **Strategy evaluation:** reproducible scenarios comparing manual, automated, and hybrid approaches for waiting time, booking success, conflicts, resource use, and preference matching.
+5. **Staff portal and permissions:** separate STAFF workflows, distinct from administrator functions.
+6. **Rescheduling:** change an existing appointment with conflict-safe slot reassignment.
+7. **Complete doctor administration:** searchable doctor directory, profile editing, disabling accounts, and doctor-managed availability.
+8. **Notifications:** email or in-app reminders and booking confirmation notices.
+9. **Operational improvements:** deployment smoke tests, audit logs, monitoring, backups, and automated deployment tests.
+10. **Expanded hospital workflow:** department configuration, scheduling policies, and formal assessment with realistic synthetic workloads.
 
-## Security and data handling
+These items are proposals and should not be presented as implemented or experimentally evaluated.
 
-- Keep `.env` and other credentials out of version control.
-- Store **password hashes**, never raw passwords.
-- Spring Security's generated password is a temporary development default, not the planned login system.
-- Use synthetic patient data for development and academic demonstrations; avoid real patient records.
-- Enforce permissions in backend services/controllers, not only in the frontend.
+## Project structure
 
-## Academic deliverables (planned)
+```text
+CareChoice/
+├── carechoice-backend/        Spring Boot REST API and tests
+├── carechoice-frontend/       React + TypeScript application
+├── compose.yaml               Local PostgreSQL
+├── Dockerfile                 Full-stack production image
+├── render.yaml                Render service Blueprint
+├── README.md
+├── PROJECT_CONTEXT.md         Earlier planning/handoff notes
+├── TODO.md                     Earlier development tracker
+└── AGENTS.md                   Development guidance
+```
 
-- A final `.docx` report following the course template, including title, 150–250-word abstract, introduction, method, conclusion and references.
-- A **5–10 minute** presentation video published on YouTube as **Unlisted**, with the URL in the report.
-- An application URL in the report if a deployable app is available.
+**Documentation status:** `PROJECT_CONTEXT.md` and `TODO.md` contain earlier planning snapshots. For the December 25, 2026 completed-versus-future scope, use this README and the current application source/tests.
 
-## Working agreement
+## Academic submission
 
-Develop **one step at a time**:
+The project is for **IE315 — Decision Making in Health Services**, submitted by **Elliot Osazuwame Oghogho (220209402)**. The required report follows the course template: Abstract, Introduction, Method, Conclusion, and References. The presentation video should be a **5–10 minute** unlisted recording; add its actual link to the final report before submission.
 
-1. Complete one task or command.
-2. Check the output and resolve errors.
-3. Mark the task complete in `TODO.md` only after verification.
-4. Update this README when architecture, setup, or features change.
+## Security and scope
 
-This repository documentation is the durable source of project progress when a chat becomes long. `AGENTS.md` gives Codex the workflow rules; `PROJECT_CONTEXT.md` provides the detailed product/engineering context; `TODO.md` records verified milestones and the next task.
+Use demonstration accounts and fictional patient information. The system is an academic prototype and is not validated for clinical use. Do not upload patient records or expose production credentials.
