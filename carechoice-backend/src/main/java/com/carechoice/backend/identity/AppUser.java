@@ -2,37 +2,38 @@ package com.carechoice.backend.identity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
-import java.util.Locale;
-import java.util.UUID;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
-
+import java.util.UUID;
 
 @Entity
 @Table(name = "app_users")
 public class AppUser {
 
-    // Primary key: unique ID for each user
+    // Primary key
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // User login credentials
+    // User information
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
     @Column(name = "email", nullable = false, length = 254)
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
-    // Roles assigned to this user
+    // User roles
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-    name = "user_roles",
-    joinColumns = @JoinColumn(name = "user_id"),
-    inverseJoinColumns = @JoinColumn(name = "role_id")
+        name = "user_roles",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "role_id")
     )
     private Set<Role> roles = new HashSet<>();
-
 
     // Account status
     @Column(name = "enabled", nullable = false)
@@ -55,7 +56,7 @@ public class AppUser {
     protected AppUser() {
     }
 
-    // Constructor for creating an account
+    // Existing constructor remains unchanged
     public AppUser(String email, String passwordHash) {
         setEmail(email);
         this.passwordHash = passwordHash;
@@ -64,6 +65,10 @@ public class AppUser {
     // Getters
     public UUID getId() {
         return id;
+    }
+
+    public String getFullName() {
+        return fullName;
     }
 
     public String getEmail() {
@@ -95,6 +100,12 @@ public class AppUser {
     }
 
     // Setters
+    public void setFullName(String fullName) {
+        this.fullName = fullName == null
+                ? null
+                : fullName.trim();
+    }
+
     public void setEmail(String email) {
         this.email = email.trim().toLowerCase(Locale.ROOT);
     }
@@ -115,7 +126,26 @@ public class AppUser {
         this.lastLoginAt = lastLoginAt;
     }
 
-    // Automatically set timestamps when saving a new user
+    // Role management
+    public Set<Role> getRoles() {
+        return Set.copyOf(roles);
+    }
+
+    public void addRole(Role role) {
+        if (role == null) {
+            throw new IllegalArgumentException(
+                    "Role cannot be null"
+            );
+        }
+
+        this.roles.add(role);
+    }
+
+    public void removeRole(Role role) {
+        this.roles.remove(role);
+    }
+
+    // Automatically set timestamps
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();
@@ -123,29 +153,8 @@ public class AppUser {
         this.updatedAt = now;
     }
 
-    // Update timestamp when modifying a user
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = Instant.now();
     }
-
-
-// Returns the roles assigned to this user
-public Set<Role> getRoles() {
-    return Set.copyOf(roles);
-}
-
-// Assigns a role to this user
-public void addRole(Role role) {
-    if (role == null) {
-        throw new IllegalArgumentException("Role cannot be null");
-    }
-    this.roles.add(role);
-}
-
-// Removes a role from this user
-public void removeRole(Role role) {
-    this.roles.remove(role);
-}
-
 }

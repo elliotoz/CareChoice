@@ -9,6 +9,13 @@ import jakarta.validation.constraints.Size;
  */
 public record PatientRegistrationRequest(
 
+    @NotBlank(message = "Full name is required")
+    @Size(
+        max = 120,
+        message = "Full name must not exceed 120 characters"
+    )
+    String fullName,
+
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email address")
     @Size(max = 254, message = "Email is too long")

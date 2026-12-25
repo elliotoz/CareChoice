@@ -23,17 +23,15 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Integration tests for CareChoice patient registration.
  *
- * Tests use a temporary PostgreSQL database.
- * The development database is not modified.
- *
- * Password requirement:
- * Minimum: 6 characters
- * Maximum: 64 characters
+ * Uses a temporary PostgreSQL database.
+ * The development database remains unchanged.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
 class PatientRegistrationIntegrationTest {
+
+    private static final String FULL_NAME = "Test Patient";
 
     private static final String PASSWORD =
             "CareChoiceTest_2026!";
@@ -48,7 +46,8 @@ class PatientRegistrationIntegrationTest {
                     .withDatabaseName("carechoice_registration_test");
 
     @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
+    static void configureDatabase(
+            DynamicPropertyRegistry registry) {
 
         registry.add(
                 "spring.datasource.url",
@@ -94,13 +93,8 @@ class PatientRegistrationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     /**
-     * Test normal patient registration.
-     *
-     * Verify:
-     * - HTTP 201
-     * - User saved
-     * - Password hashed
-     * - PATIENT role assigned
+     * Verify successful registration, stored full name,
+     * password hashing, and PATIENT role assignment.
      */
     @Test
     void registersPatientSuccessfully() throws Exception {
@@ -122,17 +116,17 @@ class PatientRegistrationIntegrationTest {
                 .findByEmailIgnoreCase(email)
                 .orElseThrow();
 
-        // Plain-text passwords must never be stored.
+        assertThat(savedUser.getFullName())
+                .isEqualTo(FULL_NAME);
+
         assertThat(savedUser.getPasswordHash())
                 .isNotEqualTo(PASSWORD);
 
-        // Verify the stored password hash.
         assertThat(passwordEncoder.matches(
                 PASSWORD,
                 savedUser.getPasswordHash()
         )).isTrue();
 
-        // Confirm that the PATIENT role was saved.
         Integer patientRoleCount = jdbcTemplate.queryForObject(
                 """
                 SELECT COUNT(*)
@@ -149,13 +143,99 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Duplicate email registration must return HTTP 409.
+     * Missing full name must return HTTP 400.
+     */
+    @Test
+    void rejectsMissingFullName() throws Exception {
+
+        String body = """
+                {
+                  "email": "missing-name@example.test",
+                  "password": "CareChoiceTest_2026!"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Full name is required"))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+    /**
+     * Blank names must also be rejected.
+     */
+    @Test
+    void rejectsBlankFullName() throws Exception {
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registrationJson(
+                        "   ",
+                        "blank-name@example.test",
+                        PASSWORD
+                )))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Full name is required"))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+    /**
+     * Names longer than 120 characters must be rejected.
+     */
+    @Test
+    void rejectsFullNameOver120Characters() throws Exception {
+
+        String longName = "A".repeat(121);
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registrationJson(
+                        longName,
+                        "long-name@example.test",
+                        PASSWORD
+                )))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Full name must not exceed 120 characters"))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+    /**
+     * Leading and trailing spaces are removed.
+     */
+    @Test
+    void trimsFullNameBeforeSaving() throws Exception {
+
+        String email = "trimmed-name@example.test";
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(registrationJson(
+                        "  Jordan Smith  ",
+                        email,
+                        PASSWORD
+                )))
+                .andExpect(status().isCreated());
+
+        AppUser savedUser = userRepository
+                .findByEmailIgnoreCase(email)
+                .orElseThrow();
+
+        assertThat(savedUser.getFullName())
+                .isEqualTo("Jordan Smith");
+    }
+
+    /**
+     * Duplicate emails must return HTTP 409.
      */
     @Test
     void rejectsDuplicateEmail() throws Exception {
 
         String email = "registration-duplicate@example.test";
-
         String body = registrationJson(email, PASSWORD);
 
         mockMvc.perform(post("/api/auth/register")
@@ -173,14 +253,13 @@ class PatientRegistrationIntegrationTest {
                                 + "Use another email or sign in."))
                 .andExpect(jsonPath("$.trace").doesNotExist());
 
-        // Confirm there is only one account with this email.
         assertThat(userRepository.findAll().stream()
                 .filter(user -> email.equals(user.getEmail()))
                 .count()).isEqualTo(1);
     }
 
     /**
-     * Reject invalid email addresses.
+     * Invalid email addresses must be rejected.
      */
     @Test
     void rejectsInvalidEmail() throws Exception {
@@ -216,7 +295,7 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Six characters is the minimum accepted length.
+     * Six characters is the minimum accepted password.
      */
     @Test
     void acceptsSixCharacterPassword() throws Exception {
@@ -235,8 +314,6 @@ class PatientRegistrationIntegrationTest {
 
     /**
      * Ten-character passwords must be accepted.
-     *
-     * This reproduces the original registration bug.
      */
     @Test
     void acceptsTenCharacterPassword() throws Exception {
@@ -254,10 +331,7 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Sixty-four characters is the maximum accepted length.
-     *
-     * Uses ASCII characters to remain within BCrypt's
-     * 72-byte limit.
+     * Sixty-four ASCII characters must be accepted.
      */
     @Test
     void acceptsSixtyFourCharacterPassword() throws Exception {
@@ -297,7 +371,7 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Malformed JSON must return a safe error.
+     * Invalid JSON must return a safe error.
      */
     @Test
     void rejectsMalformedJson() throws Exception {
@@ -312,7 +386,8 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Other API endpoints must remain protected.
+     * Other protected endpoints must remain inaccessible
+     * without authentication.
      */
     @Test
     void blocksOtherApiEndpoints() throws Exception {
@@ -322,8 +397,7 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Verify that registered passwords are hashed
-     * and can be checked by the password encoder.
+     * Verify that a user's password is stored as a hash.
      */
     private void verifySavedPassword(
             String email,
@@ -332,6 +406,9 @@ class PatientRegistrationIntegrationTest {
         AppUser savedUser = userRepository
                 .findByEmailIgnoreCase(email)
                 .orElseThrow();
+
+        assertThat(savedUser.getFullName())
+                .isEqualTo(FULL_NAME);
 
         assertThat(savedUser.getPasswordHash())
                 .isNotEqualTo(rawPassword);
@@ -343,19 +420,33 @@ class PatientRegistrationIntegrationTest {
     }
 
     /**
-     * Build test JSON for registration.
-     *
-     * All inputs are controlled by these tests.
+     * Create registration JSON with the default test name.
      */
     private String registrationJson(
             String email,
             String password) {
 
+        return registrationJson(
+                FULL_NAME,
+                email,
+                password
+        );
+    }
+
+    /**
+     * Create registration JSON with a custom full name.
+     */
+    private String registrationJson(
+            String fullName,
+            String email,
+            String password) {
+
         return """
                 {
+                  "fullName": "%s",
                   "email": "%s",
                   "password": "%s"
                 }
-                """.formatted(email, password);
+                """.formatted(fullName, email, password);
     }
 }
